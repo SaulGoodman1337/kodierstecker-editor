@@ -78,6 +78,10 @@ node test.mjs <ordner-mit-eigenen-abbildern>
 
 Prüft Prüfsumme und Gegenprüfbytes an f01 sowie die Spiegelung an f02. Der Ordner braucht mindestens ein f01 und ein f02.
 
+## Beiträge
+
+Das GitHub-Repo ist ein automatischer Spiegel. Issues sind willkommen. Pull Requests werden nicht direkt auf GitHub zusammengeführt, sondern von Hand übernommen.
+
 ## Lizenz
 
 [MIT](LICENSE). Die Software wird ohne jede Gewährleistung bereitgestellt.
