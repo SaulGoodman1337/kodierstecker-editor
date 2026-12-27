@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kodierstecker-Editor V0.4 · Vitodens 200 WB2A</title>
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--fg:#141b2b;--mut:#697386;--line:#e2e6ef;--acc:#4f5bd5;--acc2:#e8612c;--chg:#fff4cc;--bad:#b3261e;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1118;--card:#171b26;--fg:#eaedf5;--mut:#96a0b5;--line:#272d3d;--acc:#8b95ff;--acc2:#ff8a50;--chg:#3b3312;--bad:#ff8a80;--ok:#6ee7a0}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+.hero{background:linear-gradient(120deg,#2b2f77,#4f5bd5 55%,#e8612c);color:#fff;padding:30px 20px 34px}
+.hero>div,main{max-width:1140px;margin:0 auto}
+.hero h1{margin:0;font-size:28px;letter-spacing:-.02em}.hero p{margin:4px 0 0;opacity:.85}
+main{padding:0 16px 40px}
+h2{font-size:18px;margin:26px 0 12px;letter-spacing:-.01em}.card h2{margin-top:0}
+h3{font-size:14px;margin:8px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;overflow-x:auto;box-shadow:0 6px 24px rgb(20 27 43/.06)}
+.mut{color:var(--mut)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.notice{border:1px solid var(--bad);border-radius:12px;padding:12px 16px;margin:14px 0;background:var(--card)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:30px;text-align:center;cursor:pointer;display:block;transition:.2s;font-size:15px}
+.drop:hover,.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.field{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;transition:.2s}
+.field:hover{border-color:var(--acc);transform:translateY(-2px)}
+.field.chg{border-color:var(--acc2);background:var(--chg)}
+.field header,.field footer{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.field p{margin:2px 0 6px}.rel{color:var(--mut);font-size:12.5px;flex:1}
+.tag{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);border-radius:20px;padding:1px 10px;font:600 12px ui-monospace,monospace}
+.ctl{display:flex;gap:8px;align-items:center;margin:4px 0}
+.ctl input,.ctl select{font-size:18px;font-weight:600;width:100%;max-width:100%}.ctl input{max-width:120px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+footer{font-size:12px;color:var(--mut)}.sure{font-size:11px;color:var(--mut);margin-top:6px;border-top:1px solid var(--line);padding-top:5px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut)}tr.chg{background:var(--chg)}
+input[type=number],select,input.hx{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:600 14px inherit;cursor:pointer;margin:0 8px 8px 0}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.4;cursor:default}
+.mono{font-family:ui-monospace,monospace}
+.hex{display:grid;grid-template-columns:46px repeat(16,30px);gap:2px;min-width:560px}
+.hex span{font:12px ui-monospace,monospace;color:var(--mut);align-self:center}
+input.hx{width:30px;padding:2px;text-align:center;font:12px ui-monospace,monospace;border-radius:5px}
+input.hx.chg{background:var(--chg);border-color:var(--acc2)}
+summary{cursor:pointer;font-weight:600}
+nav .tab{margin:0;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:20px;padding:6px 16px}
+nav .tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid.small{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+svg.chart{width:100%;height:auto;touch-action:none;user-select:none;display:block;margin:6px 0}
+svg text{fill:var(--mut);font-size:11px}svg .val{fill:var(--fg);font-weight:600}
+.gridline{stroke:var(--line)}.track{fill:color-mix(in srgb,var(--mut) 9%,transparent);cursor:ns-resize}
+.bar{fill:var(--acc);opacity:.85;cursor:ns-resize;transition:fill .2s}.bar.chg{fill:var(--acc2)}
+.orig{stroke:var(--fg);stroke-width:1.5;stroke-dasharray:3 3;opacity:.55}
+.knob{fill:var(--card);stroke:var(--acc);stroke-width:3;cursor:grab;filter:drop-shadow(0 2px 3px rgb(0 0 0/.25))}
+.knob:hover{stroke:var(--acc2)}.handle{cursor:ew-resize}
+.line{fill:none;stroke:var(--acc);stroke-width:3;stroke-linejoin:round}.ghost{fill:none;stroke:var(--mut);stroke-width:2;stroke-dasharray:4 4}
+.area{fill:var(--acc);opacity:.12}
+details{margin-top:10px}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;padding:10px 0;background:var(--bg)}
+nav a{padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none}
+nav a:hover{border-color:var(--acc)}
+:root{--acc3:#22b8cf;--acc4:#f6b73c}
+.plot{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 7%,var(--card)),var(--card));border:1px solid var(--line);border-radius:18px;padding:14px 12px 10px;margin:8px 0 18px}
+svg.chart{margin:0;max-height:380px}
+.bar{cursor:ns-resize;transition:opacity .15s}g.col:hover .bar{filter:brightness(1.15)}g.col:hover .track{fill:color-mix(in srgb,var(--acc) 16%,transparent)}
+.line{stroke-width:3.5;stroke-linecap:round;filter:drop-shadow(0 3px 5px color-mix(in srgb,var(--acc) 45%,transparent))}
+.knob{stroke-width:3.5;transition:r .12s}.knob:hover{r:10}
+.readout{border-top:1px solid var(--line);padding:9px 6px 2px;min-height:64px;font-size:13px}
+.scroll{overflow-x:auto}
+table.fields td:nth-child(1){width:96px}table.fields td:nth-child(2){min-width:260px}table.fields td:nth-child(4){width:260px}
+table.fields tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}table.fields tbody tr.chg{background:var(--chg)}
+table.fields .ctl input{font-size:15px;max-width:150px}table.fields .ctl select{font-size:14px;width:240px;max-width:240px}
+.nowrap{white-space:nowrap}.unit{color:var(--mut);white-space:nowrap}
+table .rel{font-size:12.5px}table .sure{border:0;padding:0;margin:2px 0 0}
+.tag{display:inline-block;white-space:nowrap}
+.tag.wert,input.hx.wert{background:color-mix(in srgb,var(--acc) 18%,var(--card));color:var(--fg)}
+.tag.pruef,input.hx.pruef{background:color-mix(in srgb,var(--bad) 22%,var(--card));color:var(--fg)}
+.tag.kenn,input.hx.kenn{background:color-mix(in srgb,var(--ok) 22%,var(--card));color:var(--fg)}
+.tag.vermutet,input.hx.vermutet{background:color-mix(in srgb,#f0a500 30%,var(--card));color:var(--fg)}
+.tag.zaehler,input.hx.zaehler{background:color-mix(in srgb,#22b8cf 28%,var(--card));color:var(--fg)}
+.tag.unbekannt,input.hx.unbekannt{background:var(--bg);color:var(--fg)}
+.tag.leer,input.hx.leer{background:transparent;color:var(--mut)}
+input.hx.chg{background:var(--chg);border:2px solid var(--acc2)}input.hx:focus{outline:2px solid var(--acc);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.hexwrap{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.hexwrap>.scroll{flex:0 1 auto;max-width:100%}
+.hexinfo{flex:1 1 260px;position:sticky;top:64px;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.hex span.col{text-align:center}
+</style>
+</head>
+<body id="top">
+<div class="hero"><div><h1>Kodierstecker-Editor</h1><p>Vitodens 200 WB2A · f01 Regelung, f02 Feuerung · läuft vollständig in deinem Browser · Version 0.4</p></div></div>
+<main>
+<nav><button type="button" class="tab on" data-tab="f01">f01 Regelung</button><button type="button" class="tab" data-tab="f02">f02 Feuerung</button><a href="#out">Export</a></nav>
+
+<div class="notice" role="alert">
+<strong class="bad">Achtung, Gasbrenner.</strong> Falsche Werte können Gerät und Gebäude beschädigen und Menschen verletzen oder töten. Eingriffe an Gasgeräten gehören in die Hand eines Fachbetriebs.
+<strong>Keine Garantie für irgendetwas</strong>, auch nicht für Feldnamen, Prüfsummen oder erzeugte Abbilder. Jeder handelt ausschließlich auf eigene Verantwortung und eigenes Risiko. Kein Viessmann-Produkt.
+</div>
+
+<div class="card">
+<label class="drop" id="drop">Beide Images hier hineinziehen oder klicken (f01 und f02)
+<input type="file" id="file" multiple accept=".bin" hidden></label>
+<div id="status"></div>
+</div>
+
+<div id="warn"></div>
+<div id="f01"></div>
+<div id="f02" hidden></div>
+
+<div class="card" id="out" hidden>
+<h2>Änderungen und Download</h2>
+<div id="diff"></div>
+<p><button id="dl1">f01 herunterladen</button><button id="dl2">f02 herunterladen</button><button id="reset">Alles zurücksetzen</button></p>
+<div class="mut">Ob die Regelung ein geändertes Image annimmt, ist nur am Gerät belegt. Original-Stecker unverändert aufbewahren, auf Ersatzbaustein schreiben, danach zurücklesen und vergleichen.</div>
+</div>
+</main>
+<script>
+"use strict";
+/* ---------- Kern (ohne DOM, wird auch von test.mjs geladen) ---------- */
+//CORE-START
+const CRC_FROM = 0x40, CRC_TO = 0x100, CRC_AT = 0x0E;
+// CRC-16/KERMIT, gespeichert niederwertiges Byte zuerst
+function crc16(data){let c=0;for(const b of data){c^=b;for(let i=0;i<8;i++)c=c&1?(c>>>1)^0x8408:c>>>1;}return c;}
+const crcStored = d => d[CRC_AT] | (d[CRC_AT+1]<<8);
+const crcCalc = d => crc16(d.subarray(CRC_FROM,CRC_TO));
+function fixCrc(d){const c=crcCalc(d);d[CRC_AT]=c&255;d[CRC_AT+1]=c>>8;}
+// Felder mit Gegenprüfbyte (bitweise invertiert) im Folgebyte
+const COMPLEMENT = new Set([0x30,0x32,0x34,0x36,0x38,0x3A,0x3C,0x3E]);
+function setByte(d,off,val){d[off]=val&255;if(COMPLEMENT.has(off))d[off+1]=~val&255;fixCrc(d);}
+function detect(d){
+  if(d.length!==512)return null;
+  if(/^\d{7}$/.test(String.fromCharCode(...d.subarray(0x10,0x17))))return "f01";
+  if(d[0]===0xFF&&d[1]===0x72)return "f02";
+  return null;
+}
+// f02: Datensatz liegt doppelt vor. A = 0x01-0x0B + 0x14-0x56, B = 0x5B-0xA8; dahinter je 2F 7E 00 A7
+function f02Mirror(off){
+  if(off>=0x01&&off<=0x0B)return off+0x5A;
+  if(off>=0x14&&off<=0x56)return off+0x52;
+  if(off>=0x5B&&off<=0x65)return off-0x5A;
+  if(off>=0x66&&off<=0xA8)return off-0x52;
+  return null;
+}
+function setF02(d,off,val){d[off]=val&255;const m=f02Mirror(off);if(m!==null)d[m]=val&255;}
+// f02 Kennungs-Prüfbyte P106: VERMUTUNG, passt auf zwei verschiedene bekannte Kennungen
+const p106Calc = d => (d.subarray(0,0x13).reduce((a,b)=>a+b,0)&255)^0xA5;
+//CORE-END
+
+const F = (off,id,name,unit="",factor=1,opts=null,note="")=>({off,id,name,unit,factor,opts,note});
+const GROUPS = [
+["Leistung",[
+ F(0x32,"GWG32","Begrenzung max. Heizleistung","%",1,null,"Gegenprüfbyte 0x33 wird mitgesetzt"),
+ F(0x5D,"GWG5D","Absolute Begrenzung max. Heizleistung","%"),
+ F(0x30,"GWG30","Begrenzung max. Warmwasserleistung","%",1,null,"Gegenprüfbyte 0x31 wird mitgesetzt"),
+ F(0x5C,"GWG5C","Absolute Begrenzung max. Warmwasserleistung","%"),
+ F(0x74,"GWG74","Kesselsollleistung im Speicherbetrieb","%"),
+ F(0x71,"GWG71","Brenner-Minimalleistung","%")]],
+["Gerät",[
+ F(0x50,"GWG50","Gerätetyp","",1,null,"Bedeutung der Zahlen nicht belegt"),
+ F(0x51,"GWG51","Bauart Warmwasser","",1,{0:"Umlaufwasserheizer",1:"Kombi ohne Komfortfunktion",2:"Kombi mit Komfortfunktion",3:"Kompaktgerät (Ladespeicher 80 l)",4:"Kompaktgerät mit Solar (260 l)"}),
+ F(0x53,"GWG53","Brennertyp","",1,null,"2 = modulierend"),
+ F(0x34,"GWG34","Bauart Umschaltventil","",1,{0:"ohne",1:"Viessmann",2:"Wilo",3:"Grundfos"},"Gegenprüfbyte 0x35 wird mitgesetzt")]],
+["Temperaturgrenzen",[
+ F(0x58,"GWG58","Bereichsgrenze max. Kesselsolltemperatur","°C"),
+ F(0x59,"GWG59","Bereichsgrenze min. Kesselsolltemperatur","°C"),
+ F(0x5A,"GWG5A","Bereichsgrenze max. Warmwassersoll","°C"),
+ F(0x5B,"GWG5B","Bereichsgrenze min. Warmwassersoll","°C"),
+ F(0x70,"GWG70","Minimale Kesseltemperatur","°C")]],
+["Brennerregelung",[
+ F(0x60,"GWG60","Einschaltdifferenz","K"),
+ F(0x61,"GWG61","Ausschaltdifferenz","K"),
+ F(0x62,"GWG62","Reglerverstärkung Kesseltemperatur","%/K",0.1),
+ F(0x63,"GWG63","Reglernachstellzeit Kesseltemperatur","s",10),
+ F(0x64,"GWG64","Ausschaltdifferenz bei Volllast","K"),
+ F(0x65,"GWG65","Brenner-Mindestpausenzeit","min"),
+ F(0x66,"GWG66","Differenz zum Abbruch der Mindestpause","K"),
+ F(0x67,"GWG67","Temperatur zum Abbruch der Mindestpause","°C"),
+ F(0x72,"GWG72","Offset modulierender Brenner","K"),
+ F(0x73,"GWG73","Anfahroptimierung modulierender Brenner","s",10)]],
+["Interne Pumpe",[
+ F(0x75,"GWG75","Mindestdrehzahl interne Pumpe","%"),
+ F(0x76,"GWG76","Nachlaufzeit interne Pumpe","s")]],
+["Brennerkennlinie (Modulationsgrad je Leistung)",
+ [1,2,3,4,5,6,7,8,9,10].map(i=>F(0x90+i,"GWG9"+(i<10?i:"A"),"Modulationsgrad bei "+i*10+" % Leistung","%"))],
+["Warmwasserregler (DLH)",[
+ F(0x80,"GWG80","Ausschaltdifferenz Start-Stop","K"),
+ F(0x81,"GWG81","Einschaltdifferenz Start-Stop","K"),
+ F(0x82,"GWG82","Nachlaufzeit","s"),
+ F(0x83,"GWG83","Maximale Anstiegszeit","s"),
+ F(0x84,"GWG84","Reglerverstärkung","%/K",0.1),
+ F(0x85,"GWG85","Reglervorhaltezeit","s",10),
+ F(0x86,"GWG86","Reglernachstellzeit","s",10),
+ F(0x87,"GWG87","Ausschaltdifferenz","K"),
+ F(0x88,"GWG88","Zirkulationspumpe bei Speicherladung","",1,null,"0 = Regelfunktion")]],
+["Grundfos-Umschaltventil",
+ [["Schrittzahl x1",1],["Frequenz x1",1],["Schrittzahl x2",2],["Frequenz x2",2],["Schrittzahl x3",1],["Frequenz x3",1],["Schrittzahl x4",1],["Frequenz x4",1],["Schrittzahl x5",1],["Frequenz x5",1],["Position Heizen",1]]
+ .map(([n,f],i)=>F(0xC0+i,"GWGC"+i.toString(16).toUpperCase(),n,"",f))]
+];
+
+const INFO={
+GWG32:["Obergrenze der Brennerleistung im Heizbetrieb. Höher: Kessel darf mehr Wärme ins Heizwasser geben.","Gedeckelt durch GWG5D. Nicht sinnvoll unter GWG71. Kennlinie GWG91–9A übersetzt Leistung in Modulation.","belegt am Namen, Wirkung am Gerät nicht erprobt"],
+GWG5D:["Harte Obergrenze für die Heizleistung. Darüber soll GWG32 nicht wirken.","Deckelt GWG32. Ob es auch die Startleistung bestimmt, ist offen. Messungen am Feuerungsautomaten passen besser zu den Startleistungen in f02 0x28–0x2A.","im Arbeitsspeicher geändert ohne Wirkung auf die Startleistung; über den Stecker nicht geprüft"],
+GWG30:["Obergrenze der Brennerleistung bei Warmwasserbereitung.","Gedeckelt durch GWG5C.","aus dem Namen"],
+GWG5C:["Harte Obergrenze für die Warmwasserleistung.","Deckelt GWG30.","aus dem Namen"],
+GWG74:["Leistung, die beim Laden eines Warmwasserspeichers angefordert wird.","Relevant bei Speicherbetrieb (GWG51 = 0). Begrenzung durch GWG30/GWG5C ist anzunehmen.","Zusammenspiel vermutet"],
+GWG71:["Kleinste Leistung, auf die der Brenner herunterregeln darf.","Untergrenze für GWG32/GWG5D. Höher: häufigeres Takten bei wenig Wärmebedarf.","aus dem Namen"],
+GWG50:["Kennzahl des Gerätetyps.","Kann die Auswertung anderer Werte steuern. Nicht ändern.","Zahlenbedeutung unbekannt"],
+GWG51:["Wie Warmwasser erzeugt wird: separater Speicher (Umlaufwasserheizer) oder Kombigerät im Durchlauf.","Entscheidet, ob Speicherwerte (GWG74, GWG88) oder die Durchlaufregler GWG80–87 eine Rolle spielen.","Zuordnung der Zahlen aus Diagnosedaten"],
+GWG53:["Art des Brenners.","2 = modulierend. Brennerkennlinie und GWG72/73 setzen das voraus.","aus dem Namen"],
+GWG34:["Hersteller bzw. Bauart des Umschaltventils Heizen/Warmwasser.","Bei Grundfos gelten die Werte GWGC0–CA.","aus dem Namen"],
+GWG58:["Höchste Kesselsolltemperatur, die sich einstellen lässt.","Begrenzt Heizkurve und Codierung der Maximaltemperatur.","aus dem Namen"],
+GWG59:["Niedrigste einstellbare Kesselsolltemperatur.","Untere Grenze zum Bereich GWG58.","aus dem Namen"],
+GWG5A:["Höchste einstellbare Warmwasser-Solltemperatur.","Begrenzt den Bedienwert für Warmwasser.","aus dem Namen"],
+GWG5B:["Niedrigste einstellbare Warmwasser-Solltemperatur.","Untere Grenze zum Bereich GWG5A.","aus dem Namen"],
+GWG70:["Temperatur, unter die der Kessel nicht fallen soll.","Kann den Brenner auch ohne Heizbedarf anfordern.","Wirkung vermutet"],
+GWG60:["So weit unter Soll darf die Kesseltemperatur fallen, bevor der Brenner startet.","Zusammen mit GWG61 die Schalthysterese. Größer: seltener, länger laufen.","Richtung aus dem Namen"],
+GWG61:["So weit über Soll wird der Brenner abgeschaltet (Teillast).","Gegenstück zu GWG60; bei Volllast gilt GWG64. Wirkt sehr wahrscheinlich auch bei der Speicherladung.","beim Heizen gemessen, für Warmwasser offen"],
+GWG62:["Wie kräftig der Kesselregler auf Abweichungen reagiert.","Arbeitet mit der Nachstellzeit GWG63. Zu hoch: Leistung pendelt.","Regelungstechnik allgemein"],
+GWG63:["Wie schnell bleibende Abweichungen ausgeregelt werden. Kleiner heißt schneller.","Paar mit GWG62.","Regelungstechnik allgemein"],
+GWG64:["Abschaltdifferenz, wenn der Brenner mit voller Leistung läuft.","Ergänzt GWG61.","aus dem Namen"],
+GWG65:["Mindestpause nach dem Abschalten. Länger: weniger Takten.","Wird durch GWG66 bzw. GWG67 vorzeitig beendet.","aus dem Namen"],
+GWG66:["Fällt die Temperatur um diesen Betrag, endet die Pause früher.","Verkürzt GWG65.","aus dem Namen"],
+GWG67:["Temperaturschwelle zum vorzeitigen Ende der Pause.","Verkürzt GWG65.","aus dem Namen"],
+GWG72:["Temperaturversatz für den modulierenden Brennerbetrieb.","Teil der Ein-/Ausschaltlogik mit GWG60/61.","genaue Wirkung unbekannt"],
+GWG73:["Zeitwert der Anfahroptimierung nach dem Start.","Betrifft die Leistungsführung in der Anfahrphase.","genaue Wirkung unbekannt"],
+GWG75:["Mindestdrehzahl der internen Pumpe (regelungsintern getrennt von der Heizkreispumpe).","Die Mindestdrehzahl der Heizkreispumpe kommt aus Codierung E7, nicht aus GWG75.","Name belegt, Wirkung nur vermutet"],
+GWG76:["So lange läuft die Pumpe nach Brennerende weiter.","Führt Restwärme ab.","aus dem Namen"],
+GWG80:["Ausschaltschwelle der Start-Stop-Regelung Warmwasser.","Paar mit GWG81.","aus dem Namen"],
+GWG81:["Einschaltschwelle der Start-Stop-Regelung Warmwasser.","Paar mit GWG80.","aus dem Namen"],
+GWG82:["Nachlaufzeit des Warmwasserreglers.","Gehört zur Gruppe DLH.","aus dem Namen"],
+GWG83:["Maximale Anstiegszeit im Warmwasserregler.","Gehört zur Gruppe DLH.","genaue Wirkung unbekannt"],
+GWG84:["Verstärkung des Warmwasserreglers.","Mit GWG85 und GWG86 ein PID-Regler.","Regelungstechnik allgemein"],
+GWG85:["Vorhaltezeit (D-Anteil) des Warmwasserreglers.","PID mit GWG84/86.","Regelungstechnik allgemein"],
+GWG86:["Nachstellzeit (I-Anteil) des Warmwasserreglers.","PID mit GWG84/85.","Regelungstechnik allgemein"],
+GWG87:["Ausschaltdifferenz des Warmwasserreglers.","Ergänzt GWG80/81.","aus dem Namen"],
+GWG88:["Verhalten der Zirkulationspumpe während der Speicherladung.","Nur bei Speicherbetrieb (GWG51 = 0).","aus dem Namen"]
+};
+function info(id){
+  if(INFO[id])return INFO[id];
+  if(/^GWG9/.test(id))return ["Stützpunkt der Brennerkennlinie: welcher Modulationsgrad diese Leistung ergibt.","Übersetzt alle Leistungsgrenzen (GWG30/32/5C/5D/71/74) in die Ansteuerung. Werte sollten ansteigen.","Deutung aus dem Namen"];
+  return ["Ansteuerung des Grundfos-Umschaltventils (Schrittmotor).","Nur relevant bei GWG34 = 3. Falsche Werte: Ventil schaltet nicht sauber.","aus dem Namen"];
+}
+// Weitere Zuordnungen (belegt bzw. vermutet)
+const MAP={"f01": {"34": ["Inbetriebnahmedatum Tag (FF = kein gültiges Datum)", "belegt"], "35": ["Inbetriebnahmedatum Monat (FF = kein gültiges Datum)", "belegt"], "36": ["Inbetriebnahmedatum Jahr (FF = kein gültiges Datum)", "belegt"], "64": ["Revision, erster Teil (Aufdruck 2015:02|01)", "belegt"], "65": ["Codierstecker-Gerätekennung = GFA P101 = f02 0x0E", "belegt"], "160": ["GWGA0: Viessmann-Umschaltventil Schrittzahl Verstellweg x1", "abgeleitet (Offset aus GWG-Nummer)"], "161": ["GWGA1: Viessmann-Umschaltventil Frequenz Verstellweg x1", "abgeleitet (Offset aus GWG-Nummer)"], "162": ["GWGA2: Viessmann-Umschaltventil Schrittzahl Verstellweg x2", "abgeleitet (Offset aus GWG-Nummer)"], "163": ["GWGA3: Viessmann-Umschaltventil Frequenz Verstellweg x2", "abgeleitet (Offset aus GWG-Nummer)"], "164": ["GWGA4: Viessmann-Umschaltventil Schrittzahl Verstellweg x3", "abgeleitet (Offset aus GWG-Nummer)"], "165": ["GWGA5: Viessmann-Umschaltventil Frequenz Verstellweg x3", "abgeleitet (Offset aus GWG-Nummer)"], "166": ["GWGA6: Viessmann-Umschaltventil Schrittzahl Verstellweg x4", "abgeleitet (Offset aus GWG-Nummer)"], "167": ["GWGA7: Viessmann-Umschaltventil Frequenz Verstellweg x4", "abgeleitet (Offset aus GWG-Nummer)"], "168": ["GWGA8: Viessmann-Umschaltventil Schrittzahl Verstellweg x5", "abgeleitet (Offset aus GWG-Nummer)"], "169": ["GWGA9: Viessmann-Umschaltventil Frequenz Verstellweg x5", "abgeleitet (Offset aus GWG-Nummer)"], "170": ["GWGAA: Viessmann-Umschaltventil Position Heizen", "abgeleitet (Offset aus GWG-Nummer)"], "176": ["GWGB0: Wilo-Umschaltventil Schrittzahl Verstellweg x1", "abgeleitet (Offset aus GWG-Nummer)"], "177": ["GWGB1: Wilo-Umschaltventil Frequenz Verstellweg x1", "abgeleitet (Offset aus GWG-Nummer)"], "178": ["GWGB2: Wilo-Umschaltventil Schrittzahl Verstellweg x2", "abgeleitet (Offset aus GWG-Nummer)"], "179": ["GWGB3: Wilo-Umschaltventil Frequenz Verstellweg x2", "abgeleitet (Offset aus GWG-Nummer)"], "180": ["GWGB4: Wilo-Umschaltventil Schrittzahl Verstellweg x3", "abgeleitet (Offset aus GWG-Nummer)"], "181": ["GWGB5: Wilo-Umschaltventil Frequenz Verstellweg x3", "abgeleitet (Offset aus GWG-Nummer)"], "182": ["GWGB6: Wilo-Umschaltventil Schrittzahl Verstellweg x4", "abgeleitet (Offset aus GWG-Nummer)"], "183": ["GWGB7: Wilo-Umschaltventil Frequenz Verstellweg x4", "abgeleitet (Offset aus GWG-Nummer)"], "184": ["GWGB8: Wilo-Umschaltventil Schrittzahl Verstellweg x5", "abgeleitet (Offset aus GWG-Nummer)"], "185": ["GWGB9: Wilo-Umschaltventil Frequenz Verstellweg x5", "abgeleitet (Offset aus GWG-Nummer)"], "186": ["GWGBA: Wilo-Umschaltventil Position Heizen", "abgeleitet (Offset aus GWG-Nummer)"], "145": ["GWG91: Modulationsgrad bei 10 % Leistung", "belegt"], "146": ["GWG92: Modulationsgrad bei 20 % Leistung", "belegt"], "147": ["GWG93: Modulationsgrad bei 30 % Leistung", "belegt"], "148": ["GWG94: Modulationsgrad bei 40 % Leistung", "belegt"], "149": ["GWG95: Modulationsgrad bei 50 % Leistung", "belegt"], "150": ["GWG96: Modulationsgrad bei 60 % Leistung", "belegt"], "151": ["GWG97: Modulationsgrad bei 70 % Leistung", "belegt"], "152": ["GWG98: Modulationsgrad bei 80 % Leistung", "belegt"], "153": ["GWG99: Modulationsgrad bei 90 % Leistung", "belegt"], "154": ["GWG9A: Modulationsgrad bei 100 % Leistung", "belegt"], "192": ["GWGC0: Grundfos-Umschaltventil Schrittzahl x1", "belegt"], "193": ["GWGC1: Grundfos-Umschaltventil Frequenz x1", "belegt"], "194": ["GWGC2: Grundfos-Umschaltventil Schrittzahl x2", "belegt"], "195": ["GWGC3: Grundfos-Umschaltventil Frequenz x2", "belegt"], "196": ["GWGC4: Grundfos-Umschaltventil Schrittzahl x3", "belegt"], "197": ["GWGC5: Grundfos-Umschaltventil Frequenz x3", "belegt"], "198": ["GWGC6: Grundfos-Umschaltventil Schrittzahl x4", "belegt"], "199": ["GWGC7: Grundfos-Umschaltventil Frequenz x4", "belegt"], "200": ["GWGC8: Grundfos-Umschaltventil Schrittzahl x5", "belegt"], "201": ["GWGC9: Grundfos-Umschaltventil Frequenz x5", "belegt"], "202": ["GWGCA: Grundfos-Umschaltventil Position Heizen", "belegt"]}, "f02": {"39": ["X: Maximaldrehzahl (x30/min) – Teilsatz X ist aktiv", "abgeleitet, stark gestützt"], "40": ["X: Startleistung (176 = 69 %), Reihenfolge der drei offen. Nicht ändern.", "vermutet"], "41": ["X: Startleistung (176 = 69 %), Reihenfolge der drei offen. Nicht ändern.", "vermutet"], "42": ["X: Startleistung (176 = 69 %), Reihenfolge der drei offen. Nicht ändern.", "vermutet"], "43": ["X: Mindestleistung P100 (x100/255 %)", "abgeleitet"], "66": ["Y: Gegenstück zu 0x27 (inaktiver Satz)", "vermutet"], "67": ["Teilsatz Y: Startleistung Vorbelüftung (191 = 75 %; Reihenfolge offen)", "vermutet"], "68": ["Teilsatz Y: Startleistung Zündung (191 = 75 %; Reihenfolge offen)", "vermutet"], "69": ["Teilsatz Y: Startleistung Stabilisierung (191 = 75 %; Reihenfolge offen)", "vermutet"], "70": ["Teilsatz Y: Mindest-/Teillastleistung", "vermutet"], "226": ["Zähler 1, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "227": ["Zähler 1, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "228": ["Zähler 1, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "229": ["Zähler 2, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "230": ["Zähler 2, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "231": ["Zähler 2, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "232": ["Zähler 3, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "233": ["Zähler 3, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "234": ["Zähler 3, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "235": ["Zähler 4, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "236": ["Zähler 4, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "237": ["Zähler 4, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "238": ["Zähler 5, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "239": ["Zähler 5, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "240": ["Zähler 5, 24 Bit, niederwertiges Byte zuerst", "vermutet"], "3": ["P107 (Wert passt zur Live-Anzeige)", "vermutet"], "4": ["P108 (Wert passt zur Live-Anzeige)", "vermutet"], "5": ["P90 (Wert passt zur Live-Anzeige)", "vermutet"], "173": ["letzter Störcode P07", "vermutet"], "174": ["Betriebsphase P08", "vermutet"], "15": ["P102: Revision, zweiter Teil (Aufdruck 2015:02|01)", "belegt"], "14": ["P101 Codierstecker Kennung 1", "belegt"], "16": ["P103 Datum Tag (Rohwert)", "belegt"], "17": ["P104 Datum Monat (Rohwert)", "belegt"], "18": ["P105 Datum Jahr (Rohwert)", "belegt"], "19": ["P106 CRC Codierstecker (Verfahren offen)", "belegt"], "87": ["Prüfwert Kopie A (4 Byte, Verfahren offen)", "abgeleitet"], "88": ["Prüfwert Kopie A (4 Byte, Verfahren offen)", "abgeleitet"], "89": ["Prüfwert Kopie A (4 Byte, Verfahren offen)", "abgeleitet"], "90": ["Prüfwert Kopie A (4 Byte, Verfahren offen)", "abgeleitet"], "93": ["Kopie B von 0x03: P107 Kennung FA40 (Kandidat)", "vermutet"], "94": ["Kopie B von 0x04: P108 Kennung FA41 (Kandidat)", "vermutet"], "95": ["Kopie B von 0x05: P90 FA-Typ FA42 (Kandidat)", "vermutet"], "121": ["Kopie B von 0x27: Teilsatz X (aktiv): Maximaldrehzahl, Bezug 100 %", "abgeleitet"], "122": ["Kopie B von 0x28: Teilsatz X (aktiv): Startleistung 1 von 3 (Reihenfolge offen)", "vermutet"], "123": ["Kopie B von 0x29: Teilsatz X (aktiv): Startleistung 2 von 3 (Reihenfolge offen)", "vermutet"], "124": ["Kopie B von 0x2A: Teilsatz X (aktiv): Startleistung 3 von 3 (Reihenfolge offen)", "vermutet"], "125": ["Kopie B von 0x2B: Teilsatz X (aktiv): Mindestleistung P100", "abgeleitet"], "148": ["Kopie B von 0x42: Teilsatz Y (nicht aktiv): Maximaldrehzahl", "vermutet"], "149": ["Kopie B von 0x43: Teilsatz Y (nicht aktiv): Startleistung 1 von 3", "vermutet"], "150": ["Kopie B von 0x44: Teilsatz Y (nicht aktiv): Startleistung 2 von 3", "vermutet"], "151": ["Kopie B von 0x45: Teilsatz Y (nicht aktiv): Startleistung 3 von 3", "vermutet"], "152": ["Kopie B von 0x46: Teilsatz Y (nicht aktiv): Mindestleistung", "vermutet"], "169": ["Prüfwert Kopie B (4 Byte, Verfahren offen)", "abgeleitet"], "170": ["Prüfwert Kopie B (4 Byte, Verfahren offen)", "abgeleitet"], "171": ["Prüfwert Kopie B (4 Byte, Verfahren offen)", "abgeleitet"], "172": ["Prüfwert Kopie B (4 Byte, Verfahren offen)", "abgeleitet"]}};
+const F02 = [[0x0E,"P101","Kennung 1 Codierstecker"],[0x0F,"P102","Kennung 2 Codierstecker"],[0x10,"P103","Datum Tag (Rohwert)"],[0x11,"P104","Datum Monat (Rohwert)"],[0x12,"P105","Datum Jahr (Rohwert)"],[0x13,"P106","CRC-Diagnosewert (Verfahren unbekannt)"]];
+
+const state={f01:null,f02:null}; // {name, orig, cur}
+const $=id=>document.getElementById(id);
+const hx=(v,n=2)=>v.toString(16).toUpperCase().padStart(n,"0");
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
+const num=v=>+v.toFixed(1);
+
+
+/* ---------- Interaktive Graphen ---------- */
+const W=640,H=260,PL=38,PB=46,PT=16;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let charts=[];
+let chartNo=0;
+function chart(host,draw,pick,drag,describeAt,top=0){
+  const NS="http://www.w3.org/2000/svg", id="g"+(++chartNo);
+  const svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox",`0 ${-top} ${W} ${H+top}`); svg.setAttribute("class","chart");
+  const readout=el("div",{className:"readout",textContent:"Über einen Wert fahren oder antippen, um die Beschreibung zu sehen."});
+  host.append(el("div",{className:"plot"},svg,readout));
+  const defs=`<defs>${[["a","var(--acc)","var(--acc3)"],["b","var(--acc2)","var(--acc4)"]].map(([n,c1,c2])=>`<linearGradient id="${id}${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${c1}"/><stop offset="1" style="stop-color:${c2};stop-opacity:.55"/></linearGradient>`).join("")}</defs>`;
+  const pos=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)*W/(r.width||W),(e.clientY-r.top)*(H+top)/(r.height||H+top)-top];};
+  let active=null;
+  const tell=(a)=>{if(a===null||!describeAt)return;const t=describeAt(a);if(t)readout.replaceChildren(el("strong",{textContent:t[0]}),el("span",{textContent:" "+t[1]}),el("div",{className:"rel",textContent:t[2]?"↔ "+t[2]:""}));};
+  svg.addEventListener("pointerdown",e=>{active=pick(...pos(e));if(active===null)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId);}catch{}drag(active,...pos(e));tell(active);});
+  svg.addEventListener("pointermove",e=>{if(active!==null){drag(active,...pos(e));tell(active);}else tell(pick(...pos(e)));});
+  for(const t of ["pointerup","pointercancel"])svg.addEventListener(t,()=>active=null);
+  charts.push(()=>svg.innerHTML=defs+draw(`url(#${id}a)`,`url(#${id}b)`));
+}
+const yOf=(v,max)=>PT+(H-PT-PB)*(1-v/max);
+const vOf=(y,max)=>clamp((1-(y-PT)/(H-PT-PB))*max,0,max);
+const axis=max=>[0,.25,.5,.75,1].map(t=>`<line class="gridline" x1="${PL}" x2="${W-6}" y1="${yOf(max*t,max)}" y2="${yOf(max*t,max)}"/><text x="${PL-6}" y="${yOf(max*t,max)+4}" text-anchor="end">${Math.round(max*t)}</text>`).join("");
+const set=(kind,off,raw)=>{raw=clamp(Math.round(raw),0,255);if(state[kind].cur[off]!==raw)change(kind,off,raw);};
+const smooth=p=>p.reduce((d,[x,y],i)=>{if(!i)return `M${x},${y}`;const [px,py]=p[i-1],mx=(px+x)/2;return d+`C${mx},${py} ${mx},${y} ${x},${y}`;},"");
+
+// Balken: items = {kind, off, label, factor, unit, title}
+function barChart(host,items){
+  const unitMax=it=>{const o=state[it.kind].orig[it.off]*it.factor;
+    if(it.unit==="%")return o>100?255:100;
+    if(it.kind==="f02")return 255;
+    return Math.min(255*it.factor,Math.max(10*it.factor,Math.ceil(o*1.4/20)*20));};
+  const sameUnit=new Set(items.map(i=>i.unit)).size===1;
+  const common=sameUnit?Math.max(...items.map(unitMax)):null;
+  const bw=(W-PL-6)/items.length;
+  chart(host,(g1,g2)=>(common?axis(common):"")+items.map((it,i)=>{
+      const max=common??unitMax(it), s=state[it.kind], v=s.cur[it.off]*it.factor, o=s.orig[it.off]*it.factor;
+      const w=Math.min(bw*.62,54), x=PL+i*bw+(bw-w)/2, y=yOf(Math.min(v,max),max), oy=yOf(Math.min(o,max),max), changed=s.cur[it.off]!==s.orig[it.off];
+      return `<g class="col"><title>${it.title}: ${num(v)} ${it.unit} (Original ${num(o)})</title><rect class="track" x="${x}" y="${PT}" width="${w}" height="${H-PT-PB}" rx="${Math.min(9,w/2)}"/><rect x="${x}" y="${y}" width="${w}" height="${Math.max(0,H-PB-y)}" rx="${Math.min(9,w/2)}" fill="${changed?g2:g1}" class="bar"/><line class="orig" x1="${x-3}" x2="${x+w+3}" y1="${oy}" y2="${oy}"/><circle class="knob" cx="${x+w/2}" cy="${y}" r="${Math.min(8,Math.max(4,w/2))}"/><text x="${x+w/2}" y="${H-PB+15}" text-anchor="middle"${bw<30?' style="font-size:9px"':""}>${it.label}</text>${bw>22?`<text class="val" x="${x+w/2}" y="${H-PB+31+(bw<30&&i%2?11:0)}" text-anchor="middle"${bw<30?' style="font-size:9px"':""}>${num(v)}${sameUnit?"":" "+it.unit}</text>`:""}</g>`;
+    }).join(""),
+    x=>{const i=Math.floor((x-PL)/bw);return i>=0&&i<items.length?i:null;},
+    (i,x,y)=>{const it=items[i];set(it.kind,it.off,vOf(y,common??unitMax(it))/it.factor);},
+    i=>{const it=items[i],d=describe(it.kind,it.off),v=state[it.kind].cur[it.off];return [`${d.title}: ${num(v*it.factor)} ${it.unit}`,d.text,d.rel];});
+}
+
+// Brennerkennlinie: 10 Punkte und 4 Leistungsgrenzen ziehbar
+const LIMITS=[[0x32,"Heizen max","var(--acc2)"],[0x5D,"Heizen absolut","var(--bad)"],[0x30,"Warmwasser max","var(--ok)"],[0x71,"Minimum","var(--mut)"]];
+function curveChart(host){
+  const x=p=>PL+(W-PL-16)*p/100, inv=px=>clamp((px-PL)/(W-PL-16)*100,0,100);
+  chart(host,(g1)=>{
+    const c=state.f01.cur, o=state.f01.orig;
+    const pts=d=>[...Array(10).keys()].map(i=>[x((i+1)*10),yOf(Math.min(d[0x90+i],110),110)]);
+    const now=pts(c);
+    return axis(110)+[0,20,40,60,80,100].map(p=>`<text x="${x(p)}" y="${H-PB+15}" text-anchor="middle">${p} %</text>`).join("")
+      +`<path fill="${g1}" opacity=".22" d="${smooth(now)}L${x(100)},${yOf(0,110)}L${x(10)},${yOf(0,110)}Z"/><path class="ghost" d="${smooth(pts(o))}"/><path class="line" d="${smooth(now)}"/>`
+      +LIMITS.map(([off,name,col],n)=>`<line x1="${x(c[off])}" x2="${x(c[off])}" y1="${-66+n*18+14}" y2="${H-PB}" stroke="${col}" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/><g><rect x="${x(c[off])-9}" y="${-66+n*18}" width="18" height="14" rx="7" fill="${col}" class="handle"/><text class="val" x="${x(c[off])+13}" y="${-66+n*18+11}">${name} ${c[off]} %</text></g>`).join("")
+      +now.map(([cx,cy],i)=>`<circle class="knob" cx="${cx}" cy="${cy}" r="7"><title>${(i+1)*10} % Leistung: ${c[0x90+i]} % Modulation</title></circle>`).join("")
+      +`<text x="${W/2}" y="${H-6}" text-anchor="middle">Leistung (waagerecht) · Modulation (senkrecht)</text>`;
+  },(px,py)=>{
+    const c=state.f01.cur;
+    for(let n=0;n<LIMITS.length;n++){const lx=x(c[LIMITS[n][0]]);if(Math.abs(px-lx)<12&&py>=-66+n*18-2&&py<-66+n*18+16)return {limit:LIMITS[n][0]};}
+    const i=clamp(Math.round(inv(px)/10)-1,0,9);
+    return Math.abs(px-x((i+1)*10))<22?{point:i}:null;
+  },(a,px,py)=>a.limit!==undefined?set("f01",a.limit,inv(px)):set("f01",0x90+a.point,vOf(py,110)),
+  a=>{const off=a.limit??0x90+a.point,d=describe("f01",off);return [`${d.title}: ${state.f01.cur[off]} %`,d.text,d.rel];},72);
+}
+
+// Schaltverhalten: Ein- und Ausschaltschwellen um den Sollwert
+function hysteresisChart(host){
+  const span=20, mid=PT+(H-PT-PB)/2, k=(H-PT-PB)/2/span;
+  const L=[[0x61,1,"Aus (Teillast)","var(--acc2)",150],[0x64,1,"Aus (Volllast)","var(--bad)",390],[0x60,-1,"Ein","var(--ok)",270]];
+  chart(host,()=>{
+    const c=state.f01.cur, on=mid+Math.min(c[0x60],span)*k, off=mid-Math.min(c[0x61],span)*k;
+    return `<rect x="${PL}" y="${off}" width="${W-6-PL}" height="${on-off}" rx="8" fill="var(--acc)" opacity=".1"/><line class="orig" x1="${PL}" x2="${W-6}" y1="${mid}" y2="${mid}"/><text x="${PL+4}" y="${mid-5}">Kesselsoll</text>`
+     +L.map(([o_,dir,name,col,hx_])=>{const y=mid-dir*Math.min(c[o_],span)*k;return `<line x1="${PL}" x2="${W-6}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2.5" stroke-linecap="round"/><circle class="knob" cx="${hx_}" cy="${y}" r="9"/><text class="val" x="${hx_+14}" y="${y-7}">${name}: ${dir>0?"+":"−"}${c[o_]} K</text>`;}).join("")
+     +`<text x="${W/2}" y="${H-10}" text-anchor="middle">Schwellen senkrecht ziehen (Richtung aus den Feldnamen abgeleitet)</text>`;
+  },(px)=>{const d=L.map(l=>Math.abs(px-l[4]));const i=d.indexOf(Math.min(...d));return d[i]<60?i:null;},
+  (i,px,py)=>{const [o_,dir]=L[i];set("f01",o_,clamp((mid-py)/k*dir,0,span));},
+  i=>{const d=describe("f01",L[i][0]);return [`${d.title}: ${state.f01.cur[L[i][0]]} K`,d.text,d.rel];});
+}
+const card=(title,hint)=>el("div",{className:"card"},el("h2",{textContent:title}),el("p",{className:"mut",textContent:hint}));
+const SHORT={GWG32:"Heiz",GWG5D:"Heiz abs",GWG30:"WW",GWG5C:"WW abs",GWG74:"Speicher",GWG71:"Min"};
+const itemsOf=fields=>fields.filter(f=>!f.opts).map(f=>({kind:"f01",off:f.off,factor:f.factor,unit:f.unit,label:SHORT[f.id]??f.id.replace("GWG",""),title:f.id+" "+f.name}));
+const bytes=(offs,label=o=>hx(o))=>offs.map(off=>({kind:"f02",off,factor:1,unit:"",label:label(off),title:"f02 0x"+hx(off)+(MAP.f02[off]?" · "+MAP.f02[off][0]+" ("+MAP.f02[off][1]+")":"")}));
+
+async function load(files){
+  const msgs=[];
+  for(const file of files){
+    const d=new Uint8Array(await file.arrayBuffer()), kind=detect(d);
+    if(!kind){msgs.push(el("div",{className:"bad",textContent:`${file.name}: nicht erkannt (erwartet 512 Byte, f01 mit Sachnummer oder f02 mit Kopf FF 72).`}));continue;}
+    state[kind]={name:file.name,orig:d,cur:d.slice()};
+  }
+  for(const k of ["f01","f02"]){
+    const s=state[k]; if(!s)continue;
+    let t=`${k}: ${s.name}`;
+    let cls="";
+    if(k==="f01"){
+      const good=crcStored(s.orig)===crcCalc(s.orig);
+      t+=` · Sachnummer ${String.fromCharCode(...s.orig.subarray(0x10,0x17))} · Prüfsumme ${good?"stimmt":"stimmt NICHT (beim Ändern wird neu berechnet)"}`;
+      cls=good?"ok":"bad";
+    }
+    msgs.push(el("div",{className:cls,textContent:t}));
+  }
+  $("status").replaceChildren(...msgs);
+  render();
+}
+
+function change(kind,off,val){
+  const s=state[kind];
+  if(kind==="f01"){
+    setByte(s.cur,off,val);
+    // Ohne Unterschied zum Original bleibt auch die Original-Prüfsumme stehen
+    const same=s.cur.every((b,i)=>i===CRC_AT||i===CRC_AT+1||b===s.orig[i]);
+    if(same)s.cur.set(s.orig);
+  } else {
+    setF02(s.cur,off,val);
+    if($("p106")?.checked&&off!==0x13){
+      s.cur[0x13]=p106Calc(s.cur);
+      if(s.cur.every((b,i)=>i===0x13||b===s.orig[i]))s.cur[0x13]=s.orig[0x13];
+    }
+  }
+  refresh();
+}
+
+const CATS={wert:"Einstellwert",pruef:"Prüfbyte",kenn:"Kennung / Datum",vermutet:"vermutet zugeordnet",zaehler:"Zähler",unbekannt:"unbekannt",leer:"unbenutzt (FF)"};
+// Beschreibung für jedes einzelne Byte beider Images
+function describe(kind,off){
+  const d=(cat,title,text,rel="",sure="")=>({cat,title,text,rel,sure});
+  if(kind==="f01"){
+    for(const [group,fields] of GROUPS){const f=fields.find(f=>f.off===off);if(f){const [a,b,c]=info(f.id);return d("wert",`${f.id} · ${f.name}`,a,b,c);}}
+    if(off===0x0E||off===0x0F)return d("pruef","Prüfsumme "+(off===0x0E?"(niederwertig)":"(höherwertig)"),"CRC-16/KERMIT über 0x40–0xFF. Wird automatisch gesetzt.","","an drei Steckern nachgerechnet");
+    if(off>=0x10&&off<=0x16)return d("kenn",`Sachnummer, Ziffer ${off-0x0F}`,"ASCII-Zeichen der Stecker-Sachnummer.","","belegt");
+    if(off>=0x30&&off<0x40&&off%2)return d("pruef",`Gegenprüfbyte zu 0x${hx(off-1)}`,"Bitweise Umkehrung des Werts davor. Wird automatisch gesetzt.","","belegt");
+    const m=MAP.f01[off];if(m)return d(m[1].startsWith("belegt")?"wert":"vermutet",m[0],"Zuordnung aus dem Vergleich mehrerer Stecker-Abbilder.","",m[1]);
+  } else {
+    const mir=f02Mirror(off), base=mir!==null&&mir<off?mir:off, copy=base!==off?` (Kopie B von 0x${hx(base)})`:(mir!==null?` (Kopie A, gespiegelt nach 0x${hx(mir)})`:"");
+    const known=F02.find(f=>f[0]===off);
+    if(known)return d(off===0x13?"pruef":"kenn",`${known[1]} · ${known[2]}`,off===0x13?"Vermutlich (Summe 0x00–0x12) XOR 0xA5.":"Teil des Kennungsblocks, liegt nur einmal vor.","",off===0x13?"Formel vermutet":"belegt");
+    if((off>=0x57&&off<=0x59)||off===0x5A||(off>=0xA9&&off<=0xAC))return d("pruef","Prüfwert des Parametersatzes (2F 7E 00 A7)","Verfahren unbekannt. Wird nicht neu berechnet.","","unbekannt");
+    const m=MAP.f02[off]??MAP.f02[base];
+    if(m)return d(off>=0xE0?"zaehler":"vermutet",m[0]+copy,"Zuordnung aus Messungen und dem Vergleich mehrerer Stecker-Abbilder.","",m[1]);
+    if(off>=0xE0&&off<=0xF1)return d("zaehler","Veränderlicher Wert","Bei jedem Stecker anders, vermutlich Zähler der Feuerung.","","vermutet");
+    if(mir!==null)return d("unbekannt","Parametersatz, Bedeutung unbekannt"+copy,"Teil der Feuerungsparameter. Änderungen gehen in beide Kopien.","","unbekannt");
+  }
+  if(state[kind]?.orig[off]===0xFF)return d("leer","Unbenutzt","Speicher ist leer (FF).");
+  return d("unbekannt","Bedeutung unbekannt","Keine Zuordnung vorhanden.");
+}
+
+function valueInput(kind,off,factor,opts,unit,id,label){
+  const o=state[kind].orig[off];
+  let input;
+  if(opts){
+    input=el("select");
+    for(const v of [...new Set([...Object.keys(opts).map(Number),o])].sort((a,b)=>a-b))input.append(el("option",{value:v,textContent:`${v} · ${opts[v]??"unbekannt"}`}));
+  } else input=el("input",{type:"number",min:0,max:num(255*factor),step:factor});
+  if(id)input.id=id;
+  input.ariaLabel=label;
+  if(kind==="f01"){input.dataset.off=off;input.dataset.kind=kind;input.dataset.factor=factor;}else input.dataset.f02=off;
+  const apply=src=>{const raw=Math.round(Number(src.value)/(opts?1:factor));if(src.value===""||!(raw>=0&&raw<=255)){refresh();return;}change(kind,off,raw);};
+  input.addEventListener("change",()=>apply(input));
+  const box=el("div",{className:"ctl"},input,el("span",{className:"unit",textContent:unit}));
+  if(kind==="f01"&&unit==="%"&&factor===1){
+    const slider=el("input",{type:"range",min:0,max:Math.max(100,o),step:1,ariaLabel:label});
+    slider.dataset.off=off;slider.dataset.kind=kind;slider.dataset.factor=1;
+    slider.addEventListener("input",()=>apply(slider));
+    return el("div",{},box,slider);
+  }
+  return box;
+}
+function row(kind,off,title,id,control,origText,i){
+  const tr=el("tr",{},
+    el("td",{},el("span",{className:"tag "+i.cat,textContent:id}),el("div",{className:"mut mono",textContent:"0x"+hx(off)})),
+    el("td",{},el("strong",{textContent:title}),el("div",{textContent:i.text}),...(i.rel?[el("div",{className:"rel",textContent:"↔ "+i.rel})]:[]),...(i.sure?[el("div",{className:"sure",textContent:"Sicherheit: "+i.sure})]:[])),
+    el("td",{className:"mono nowrap",textContent:origText}),
+    el("td",{},control),
+    el("td",{className:"mono raw"}));
+  tr.dataset.off=off;tr.dataset.kind=kind;
+  return tr;
+}
+function fieldRow(f){
+  const o=state.f01.orig[f.off], extra=f.id.startsWith("0x");
+  const i=describe("f01",f.off);
+  if(f.note&&!extra)i.sure+=" · "+f.note;
+  return row("f01",f.off,f.name,f.id,valueInput("f01",f.off,f.factor,f.opts,f.unit,f.id,f.name),`${f.opts?(f.opts[o]??o):num(o*f.factor)} ${f.unit}`,i);
+}
+function f02Row(off){
+  const i=describe("f02",off), m=f02Mirror(off), known=F02.find(f=>f[0]===off), o=state.f02.orig[off];
+  return row("f02",off,i.title,known?known[1]:"f02",valueInput("f02",off,1,null,m!==null?"= 0x"+hx(m):"",null,"f02 0x"+hx(off)),`${o} (0x${hx(o)})`,i);
+}
+const fieldTable=rows=>el("div",{className:"scroll"},el("table",{className:"fields"},el("thead",{},el("tr",{},...["Feld","Beschreibung","Original","Neuer Wert","Byte"].map(t=>el("th",{textContent:t})))),el("tbody",{},...rows)));
+const table=(head,rows)=>el("table",{},el("tr",{},...head.map(h=>el("th",{textContent:h}))),...rows);
+
+function hexEditor(kind,title,hint){
+  const s=state[kind], grid=el("div",{className:"hex"});
+  const panel=el("aside",{className:"hexinfo"});
+  const show=off=>{
+    const i=describe(kind,off);
+    panel.replaceChildren(el("div",{},el("span",{className:"tag "+i.cat,textContent:CATS[i.cat]}),el("span",{className:"mono",textContent:` ${kind} · 0x${hx(off,3)}`})),
+      el("strong",{textContent:i.title}),el("div",{textContent:i.text}),
+      el("div",{className:"rel",textContent:i.rel?"↔ "+i.rel:""}),el("div",{className:"sure",textContent:i.sure?"Sicherheit: "+i.sure:""}),
+      el("div",{className:"mono",textContent:`Original ${hx(s.orig[off])} (${s.orig[off]}) · aktuell ${hx(s.cur[off])} (${s.cur[off]})`}));
+  };
+  grid.append(el("span"),...[...Array(16).keys()].map(n=>el("span",{className:"col",textContent:hx(n)})));
+  for(let r=0;r<512;r+=16){
+    grid.append(el("span",{textContent:"0x"+hx(r,3)}));
+    for(let i=r;i<r+16;i++){
+      const d=describe(kind,i);
+      const inp=el("input",{className:"hx "+d.cat,maxLength:2,title:"0x"+hx(i,3)+" · "+d.title,ariaLabel:kind+" Byte 0x"+hx(i,3)});
+      inp.dataset.hex=i; inp.dataset.kind=kind;
+      for(const t of ["focus","mouseenter"])inp.addEventListener(t,()=>show(i));
+      inp.addEventListener("change",()=>{ if(/^[0-9a-f]{1,2}$/i.test(inp.value))change(kind,i,parseInt(inp.value,16)); else refresh(); show(i); });
+      grid.append(inp);
+    }
+  }
+  // Liste: zusammenhängende Bytes gleicher Beschreibung
+  const ranges=[];
+  for(let i=0;i<512;i++){const d=describe(kind,i),last=ranges.at(-1);if(last&&last.d.title===d.title&&last.d.text===d.text)last.to=i;else ranges.push({from:i,to:i,d});}
+  show(0);
+  const legend=el("div",{className:"legend"},...Object.entries(CATS).map(([k,v])=>el("span",{className:"tag "+k,textContent:v})));
+  return el("section",{},el("h2",{textContent:title}),el("p",{className:"mut",textContent:hint+" Byte antippen oder mit der Maus darüberfahren zeigt die Beschreibung."}),legend,
+    el("div",{className:"hexwrap"},el("div",{className:"scroll"},grid),panel),
+    el("details",{},el("summary",{textContent:"Alle Bytes als Liste mit Beschreibung"}),el("div",{className:"scroll"},el("table",{},el("tbody",{},...ranges.map(r=>el("tr",{},el("td",{className:"mono nowrap",textContent:"0x"+hx(r.from,3)+(r.to>r.from?"–0x"+hx(r.to,3):"")}),el("td",{},el("span",{className:"tag "+r.d.cat,textContent:CATS[r.d.cat]})),el("td",{},el("strong",{textContent:r.d.title}),el("div",{textContent:r.d.text})))))))));
+}
+
+function render(){
+  const a=$("f01"), b=$("f02");
+  a.replaceChildren(); b.replaceChildren();
+  charts=[];
+  if(state.f01){
+    const cc=card("Brennerkennlinie und Leistungsgrenzen","Blaue Punkte: Modulation je Leistung. Gestrichelte Marken: Leistungsgrenzen. Alles direkt ziehbar.");cc.id="curve";a.append(cc);curveChart(cc);
+    const hc=card("Schaltverhalten des Brenners","Wann der Brenner rund um den Sollwert ein- und ausschaltet.");a.append(hc);hysteresisChart(hc);
+    for(const [title,fields] of GROUPS)
+      {
+        const its=itemsOf(fields), box=card(title,"Balken ziehen oder unten exakt eintippen. Strich = Originalwert.");
+        a.append(box); if(its.length&&!title.startsWith("Brennerkennlinie"))barChart(box,its); else box.querySelector("p").textContent=title.startsWith("Brennerkennlinie")?"Die Punkte ziehst du oben im Kennliniendiagramm.":"Auswahlwerte.";
+        box.append(fieldTable(fields.map(fieldRow)));
+      }
+    const extra=Object.entries(MAP.f01).map(([o,[n,l]])=>F(+o,"0x"+hx(+o),n,"",1,null,l));
+    a.append(el("div",{className:"card"},el("h2",{textContent:"Weitere zugeordnete Bytes"}),fieldTable(extra.map(fieldRow))));
+    a.append(el("div",{className:"card"},hexEditor("f01","f01 alle Bytes (für nicht benannte Stellen)","Prüfsumme (0x0E/0x0F, über 0x40–0xFF) und Gegenprüfbytes zu 0x30–0x3E werden automatisch gesetzt. Ob der Bereich unter 0x40 weitere Prüfungen hat, ist unbekannt.")));
+  }
+  if(state.f02){
+    const s=state.f02;
+    const intact=d=>[...Array(512).keys()].every(i=>{const m=f02Mirror(i);return m===null||d[i]===d[m];});
+    const rows=F02.map(([off,id,name])=>{const tr=el("tr",{},el("td",{className:"mono",textContent:id}),el("td",{textContent:name}),el("td",{className:"mono",textContent:"0x"+hx(off)}),el("td",{className:"mono",textContent:hx(s.orig[off])}),el("td",{className:"mono raw"}));tr.dataset.off=off;tr.dataset.kind="f02";return tr;});
+    b.append(el("div",{className:"notice bad",textContent:"f02 gehört zur Feuerungssteuerung des Gasbrenners (sicherheitsrelevant). Die Prüfwerte von f02 sind nicht entschlüsselt und werden NICHT neu berechnet. Geänderte f02-Images nicht am brennenden Gerät ausprobieren."}));
+    b.append(el("div",{className:"card"},el("h2",{textContent:"Aufbau von f02"}),table(["Bereich","Inhalt","Stand"],[
+      ["0x00","Startbyte","unbekannt"],["0x01–0x0B und 0x14–0x56","Parametersatz, Kopie A (78 Byte)","Einzelwerte nicht zugeordnet"],
+      ["0x0C–0x13","Kennung, Datum, Diagnosebyte","teilweise belegt"],["0x57–0x5A","Prüfwert zu Kopie A (2F 7E 00 A7)","Verfahren unbekannt"],
+      ["0x5B–0xA8","Parametersatz, Kopie B",intact(s.orig)?"bytegleich mit A (geprüft)":"weicht von A ab"],["0xA9–0xAC","Prüfwert zu Kopie B","Verfahren unbekannt"],
+      ["0xE0–0xF1","von Stecker zu Stecker verschieden, vermutlich Zähler","unbekannt"]
+    ].map(r=>el("tr",{},...r.map(t=>el("td",{textContent:t})))))));
+    b.append(el("div",{className:"card"},el("label",{},el("input",{type:"checkbox",id:"p106"})," Kennungs-Prüfbyte 0x13 (P106) beim Ändern mitrechnen"),
+      el("p",{className:"mut",textContent:`Vermutete Formel: (Summe 0x00–0x12) mod 256, XOR 0xA5. Für dein Original ergibt sie ${hx(p106Calc(s.orig))}, gespeichert ist ${hx(s.orig[0x13])}. Am Gerät nicht erprobt. Der Prüfwert 2F 7E 00 A7 des Parametersatzes bleibt unbekannt.`})));
+    const section=(title,offs,hint)=>b.append(el("div",{className:"card"},el("h2",{textContent:title}),el("p",{className:"mut",textContent:hint}),fieldTable(offs.map(f02Row))));
+    const range=(x,y)=>Array.from({length:y-x+1},(_,i)=>x+i);
+    const g=(title,hint,items)=>{const c=card(title,hint);b.append(c);barChart(c,items);};
+    g("Teilsatz X","27 Byte ab 0x21. Bedeutung weitgehend unbekannt, Rohwerte 0–255.",bytes(range(0x21,0x3B)));
+    g("Teilsatz Y","27 Byte ab 0x3C, gleiche Position entspricht X.",bytes(range(0x3C,0x56)));
+    g("Parameterkopf","0x01–0x0B und 0x14–0x20.",bytes([...range(0x01,0x0B),...range(0x14,0x20)]));
+    section("Kennung und Datum",range(0x0C,0x13),"Kennungsblock, liegt nur einmal vor. Wird nicht gespiegelt.");
+    section("Parametersatz, Teil 1",[...range(0x01,0x0B),...range(0x14,0x25)],"Änderungen gehen automatisch in beide Kopien.");
+    section("Parametersatz, Teilsatz X",range(0x26,0x31),"Aufgebaut wie Teilsatz Y. Vermutung: zwei Varianten derselben Brennereinstellung.");
+    section("Parametersatz, Mittelteil",range(0x32,0x40),"Änderungen gehen automatisch in beide Kopien.");
+    section("Parametersatz, Teilsatz Y",range(0x41,0x4C),"Gegenstück zu Teilsatz X (Abstand 0x1B).");
+    section("Parametersatz, Rest",range(0x4D,0x56),"Änderungen gehen automatisch in beide Kopien.");
+    section("Veränderliche Werte",range(0xE0,0xF1),"Bei jedem Stecker anders, vermutlich Zähler der Feuerung. Nicht gespiegelt.");
+    b.append(el("div",{className:"card"},hexEditor("f02","Alle Bytes als Hex-Ansicht","Änderungen im Parametersatz werden automatisch in beide Kopien geschrieben. Prüfwerte bleiben unverändert.")));
+  }
+  for(const k of ["f01","f02"])if(!state[k])$(k).replaceChildren(el("div",{className:"card mut",textContent:`${k} ist noch nicht geladen.`}));
+  $("out").hidden=!(state.f01||state.f02);
+  refresh();
+}
+
+function refresh(){
+  for(const inp of document.querySelectorAll("[data-off]")){
+    if(inp.tagName==="TR"||inp.tagName==="ARTICLE"){
+      const s=state[inp.dataset.kind], off=+inp.dataset.off;
+      inp.classList.toggle("chg",s.cur[off]!==s.orig[off]);
+      inp.querySelector(".raw").textContent=hx(s.cur[off]);
+    } else {
+      const v=state.f01.cur[+inp.dataset.off];
+      inp.value=inp.tagName==="SELECT"?v:num(v*inp.dataset.factor);
+      if(inp.tagName==="SELECT"&&inp.value!==String(v)){inp.append(el("option",{value:v,textContent:`${v} · unbekannt`}));inp.value=v;}
+    }
+  }
+  for(const inp of document.querySelectorAll("[data-f02]"))inp.value=state.f02.cur[+inp.dataset.f02];
+  for(const inp of document.querySelectorAll("[data-hex]")){
+    const s=state[inp.dataset.kind], i=+inp.dataset.hex;
+    inp.value=hx(s.cur[i]); inp.classList.toggle("chg",s.cur[i]!==s.orig[i]);
+  }
+  for(const d of charts)d();
+  // Hinweise, ohne zu sperren
+  const w=[];
+  if(state.f01){
+    const c=state.f01.cur;
+    if(c[0x32]>c[0x5D])w.push("Max. Heizleistung (GWG32) liegt über der absoluten Grenze (GWG5D).");
+    if(c[0x32]<c[0x71])w.push("Max. Heizleistung (GWG32) liegt unter der Brenner-Minimalleistung (GWG71).");
+    if(c[0x5D]<c[0x71])w.push("Absolute Heizgrenze (GWG5D) liegt unter der Brenner-Minimalleistung (GWG71).");
+    if(c[0x30]>c[0x5C])w.push("Max. Warmwasserleistung (GWG30) liegt über der absoluten Grenze (GWG5C).");
+  }
+  $("warn").replaceChildren(...w.map(t=>el("div",{className:"card bad",textContent:"Hinweis: "+t})));
+  const rows=[];
+  for(const k of ["f01","f02"]){
+    const s=state[k]; if(!s)continue;
+    s.cur.forEach((v,i)=>{ if(v!==s.orig[i])rows.push(el("tr",{},...[k,"0x"+hx(i),hx(s.orig[i]),hx(v)].map(t=>el("td",{className:"mono",textContent:t})))); });
+  }
+  $("diff").replaceChildren(rows.length?table(["Image","Stelle","Alt","Neu"],rows):el("p",{textContent:"Noch keine Änderungen."}));
+  $("dl1").disabled=!state.f01; $("dl2").disabled=!state.f02;
+}
+
+function download(kind){
+  const s=state[kind], changed=s.cur.some((b,i)=>b!==s.orig[i]);
+  const name=s.name.replace(/\.bin$/i,"")+(changed?(kind==="f02"?"_UNGEPRUEFT":"_geaendert"):"")+".bin";
+  const a=el("a",{href:URL.createObjectURL(new Blob([s.cur],{type:"application/octet-stream"})),download:name});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+for(const t of document.querySelectorAll(".tab"))t.onclick=()=>{
+  for(const o of document.querySelectorAll(".tab"))o.classList.toggle("on",o===t);
+  for(const k of ["f01","f02"])$(k).hidden=k!==t.dataset.tab;
+};
+$("dl1").onclick=()=>download("f01");
+$("dl2").onclick=()=>download("f02");
+$("reset").onclick=()=>{for(const s of Object.values(state))if(s)s.cur.set(s.orig);refresh();};
+$("file").onchange=e=>{load([...e.target.files]);e.target.value="";};
+const drop=$("drop");
+for(const t of ["dragenter","dragover"])drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over");});
+for(const t of ["dragleave","drop"])drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over");});
+drop.addEventListener("drop",e=>load([...e.dataTransfer.files]));
+</script>
+</body>
+</html>
